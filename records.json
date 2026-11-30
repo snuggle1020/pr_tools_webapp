@@ -1429,6 +1429,297 @@
       "지디넷코리아"
      ]
     ]
+   },
+   "2026-11": {
+    "types": {
+     "인터뷰": 0,
+     "기고": 0,
+     "기획(오픈피알)": 0,
+     "기획(외부)": 1,
+     "보도자료": 37,
+     "단순언급": 6
+    },
+    "articles": [
+     {
+      "media": "동아일보",
+      "title": "전통시장 장보기도 AI가 길잡이…6곳에 ‘AI 지도’ 도입",
+      "url": "https://www.donga.com/news/It/article/all/20261104/134963762/2",
+      "date": "2026-11-04",
+      "kind": "보도자료"
+     },
+     {
+      "media": "지디넷코리아",
+      "title": "[ZD SW 투데이] 알리바바, 다카르 청소년올림픽 클라우드·AI 기술 지원",
+      "url": "https://zdnet.co.kr/view/?no=20261104092427",
+      "date": "2026-11-04",
+      "kind": "보도자료"
+     },
+     {
+      "media": "디지털데일리",
+      "title": "\"RAG 지도로 시장 동선 안내\"…딥파인, 전통시장 AI 플랫폼 공개",
+      "url": "https://www.ddaily.co.kr/page/view/2026110409493407123",
+      "date": "2026-11-04",
+      "kind": "보도자료"
+     },
+     {
+      "media": "데이터넷",
+      "title": "딥파인, 전통시장서 AI 맞춤형 관광 안내 플랫폼 운영",
+      "url": "https://www.datanet.co.kr/news/articleView.html?idxno=215583",
+      "date": "2026-11-04",
+      "kind": "보도자료"
+     },
+     {
+      "media": "테크월드",
+      "title": "딥파인, 전국 6개 전통시장에 AI 관광 안내 플랫폼 적용",
+      "url": "https://www.epnc.co.kr/news/articleView.html?idxno=409245",
+      "date": "2026-11-04",
+      "kind": "보도자료"
+     },
+     {
+      "media": "테크42",
+      "title": "[스타트업 안테나] QAI 488억원 수주·넘즈에이아이 20억원 투자 유치…피지컬 AI·에너지·바이오 사업 확장",
+      "url": "https://v.daum.net/v/20261104104526666",
+      "date": "2026-11-04",
+      "kind": "보도자료"
+     },
+     {
+      "media": "인더스트리뉴스",
+      "title": "딥파인, 전국 6개 전통시장서 방문객 위한 AI 관광 안내 플랫폼 운영",
+      "url": "https://www.industrynews.co.kr/news/articleView.html?idxno=88884",
+      "date": "2026-11-04",
+      "kind": "보도자료"
+     },
+     {
+      "media": "한스경제",
+      "title": "딥파인, 전통시장 AI 플랫폼 운영",
+      "url": "http://www.hansbiz.co.kr/news/articleView.html?idxno=879584",
+      "date": "2026-11-04",
+      "kind": "보도자료"
+     },
+     {
+      "media": "이코노믹리뷰",
+      "title": "딥파인, 전통시장 6곳에 AI 관광 안내 도입 흩어진 점포·관광 정보 한 지도로 묶는다",
+      "url": "https://www.econovill.com/news/articleView.html?idxno=755929",
+      "date": "2026-11-04",
+      "kind": "보도자료"
+     },
+     {
+      "media": "EBN",
+      "title": "[Tech & Now] 디플리, 글로벌 항만사에 '리슨 AI' 공급 등",
+      "url": "https://www.ebn.co.kr/news/articleView.html?idxno=1730360",
+      "date": "2026-11-04",
+      "kind": "보도자료"
+     },
+     {
+      "media": "퍼블릭타임스",
+      "title": "딥파인,전국 6개 전통시장에 AI 관광 안내 플랫폼 구축…맞춤형 관광정보 제공",
+      "url": "https://www.public25.com/news/articleView.html?idxno=57826",
+      "date": "2026-11-04",
+      "kind": "보도자료"
+     },
+     {
+      "media": "컨슈머타임스",
+      "title": "망원·경동시장 등 전통시장에 딥파인 AI 관광 지도",
+      "url": "https://www.cstimes.com/news/articleView.html?idxno=726569",
+      "date": "2026-11-04",
+      "kind": "보도자료"
+     },
+     {
+      "media": "뉴스웍스",
+      "title": "[IT라운지] 팀스파르타 '유튜브 공개'·인크로스 '실적'·딥파인 '전통시장서 AI 관광 안내'·부산항만사에 '리슨 AI' 공급·버즈니-삼육대 'MOU'·AB180-당근 '앱 마케팅 세미나'·웰로 '고향사랑기부제 이벤트'·밀리 '독서챌린지 도서'·HNIX '현대 넥서스' 선포·'카카오 점자달력' 전달",
+      "url": "https://www.newsworks.co.kr/news/articleView.html?idxno=901829",
+      "date": "2026-11-04",
+      "kind": "보도자료"
+     },
+     {
+      "media": "뉴스탭",
+      "title": "전통시장 길찾기도 AI가 척척… 딥파인, 전국 6개 시장에 맞춤형 관광 지도 도입",
+      "url": "https://www.newstap.co.kr/news/articleView.html?idxno=337108",
+      "date": "2026-11-04",
+      "kind": "보도자료"
+     },
+     {
+      "media": "월간인물",
+      "title": "딥파인, 전국 6개 전통시장서 방문객 위한 AI 관광 안내 플랫폼 운영",
+      "url": "https://www.monthlypeople.com/news/articleView.html?idxno=702152",
+      "date": "2026-11-04",
+      "kind": "보도자료"
+     },
+     {
+      "media": "디지털경제뉴스",
+      "title": "딥파인, 전국 6곳 전통시장에서 AI 관광 안내 플랫폼 운영",
+      "url": "https://www.denews.co.kr/news/articleView.html?idxno=42994",
+      "date": "2026-11-04",
+      "kind": "보도자료"
+     },
+     {
+      "media": "IT동아",
+      "title": "[주간스타트업동향] 어도비, 초기 창업가 돕는 ‘어도비 포 스타트업’ 발표 外",
+      "url": "https://it.donga.com/109845/",
+      "date": "2026-11-05",
+      "kind": "보도자료"
+     },
+     {
+      "media": "FA저널",
+      "title": "딥파인, 전국 6개 전통시장서 방문객 위한 AI 관광 안내 플랫폼 운영",
+      "url": "https://www.fajournal.com/news/articleView.html?idxno=21483",
+      "date": "2026-11-05",
+      "kind": "보도자료"
+     },
+     {
+      "media": "매일경제",
+      "title": "전통시장에 뜬 'AI관광집사'… 외국인 길찾기·통역 해결",
+      "url": "https://www.mk.co.kr/article/12201731",
+      "date": "2026-11-08",
+      "kind": "기획(외부)"
+     },
+     {
+      "media": "머니투데이",
+      "title": "\"두 손 자유롭게 작업\"…딥파인, 삼성전자에 산업용 XR 기술 선봬",
+      "url": "https://www.mt.co.kr/future/2026/11/26/2026112608595244386",
+      "date": "2026-11-26",
+      "kind": "보도자료"
+     },
+     {
+      "media": "유니콘팩토리",
+      "title": "\"두 손 자유롭게 작업\"…딥파인, 삼성전자에 산업용 XR 기술 선봬",
+      "url": "https://www.unicornfactory.co.kr/article/2026112608595244386",
+      "date": "2026-11-26",
+      "kind": "보도자료"
+     },
+     {
+      "media": "지디넷코리아",
+      "title": "딥파인, 산업용 XR로 삼성전자 협력 모색",
+      "url": "https://zdnet.co.kr/view/?no=20261126155404",
+      "date": "2026-11-26",
+      "kind": "보도자료"
+     },
+     {
+      "media": "디지털데일리",
+      "title": "딥파인, 삼성전자 'C-Lab 전시체험존'서 산업용 XR 솔루션 시연",
+      "url": "https://www.ddaily.co.kr/page/view/2026112609202702361",
+      "date": "2026-11-26",
+      "kind": "보도자료"
+     },
+     {
+      "media": "테크42",
+      "title": "[스타트업 안테나] 같다·클라썸 팁스 선정, 딥핑소스 일본 KDDI 공급… AI 사업화·글로벌 시장 진출 가속",
+      "url": "https://www.tech42.co.kr/%EC%8A%A4%ED%83%80%ED%8A%B8%EC%97%85-%EC%95%88%ED%85%8C%EB%82%98-%EA%B0%99%EB%8B%A4%C2%B7%ED%81%B4%EB%9D%BC%EC%8D%B8-%ED%8C%81%EC%8A%A4-%EC%84%A0%EC%A0%95-%EB%94%A5%ED%95%91%EC%86%8C%EC%8A%A4/",
+      "date": "2026-11-26",
+      "kind": "보도자료"
+     },
+     {
+      "media": "인더스트리뉴스",
+      "title": "딥파인, 삼성전자 ‘C-Lab 전시체험존’ 참가... XR 솔루션 통한 산업 지능화 방안 제시",
+      "url": "https://www.industrynews.co.kr/news/articleView.html?idxno=90252",
+      "date": "2026-11-26",
+      "kind": "보도자료"
+     },
+     {
+      "media": "헬로티",
+      "title": "딥파인, 삼성전자 C-Lab 전시체험존서 산업용 XR 솔루션 현장 활용 방안 소개",
+      "url": "https://www.hellot.net/news/article.html?no=116651",
+      "date": "2026-11-26",
+      "kind": "보도자료"
+     },
+     {
+      "media": "에이빙뉴스",
+      "title": "손이 바쁜 산업 현장에 XR 입힌다… 딥파인, 삼성전자 ‘C-Lab 전시체험존’서 솔루션 공개 |",
+      "url": "https://kr.aving.net/news/articleViewAmp.html?idxno=1817415",
+      "date": "2026-11-26",
+      "kind": "보도자료"
+     },
+     {
+      "media": "한스경제",
+      "title": "딥파인, 삼성전자 C-Lab 전시 참가",
+      "url": "http://www.hansbiz.co.kr/news/articleView.html?idxno=887453",
+      "date": "2026-11-26",
+      "kind": "보도자료"
+     },
+     {
+      "media": "이지경제",
+      "title": "딥파인, 스마트글라스로 물류 효율 높인다…삼성전자서 기술 시연",
+      "url": "https://www.ezyeconomy.com/news/articleView.html?idxno=242232",
+      "date": "2026-11-26",
+      "kind": "보도자료"
+     },
+     {
+      "media": "퍼블릭타임스",
+      "title": "딥파인, 삼성전자 C-Lab 전시체험존서 산업용 XR 솔루션 선보여",
+      "url": "https://www.public25.com/news/articleView.html?idxno=59093",
+      "date": "2026-11-26",
+      "kind": "보도자료"
+     },
+     {
+      "media": "뉴스웍스",
+      "title": "[IT라운지] 쿠콘-파이어맥스 'MOU'·'AI 옴니 성과 발표'·37% '업무 부주의'·클라썸 '딥테크 팁스'·벼룩시장 'AI 매칭'·\"마케터 찾는 유통-제조사\"·딥파인 'C랩 전시'·92% \"웨이팅 경험\"",
+      "url": "https://www.newsworks.co.kr/news/articleView.html?idxno=904475",
+      "date": "2026-11-26",
+      "kind": "보도자료"
+     },
+     {
+      "media": "통신일보",
+      "title": "딥파인, 삼성전자 ‘C-Lab 전시체험존’ 참가… 산업용 XR 현장 활용법 공개",
+      "url": "https://www.cdnews.co.kr/news/articleView.html?idxno=201447",
+      "date": "2026-11-26",
+      "kind": "보도자료"
+     },
+     {
+      "media": "스타트업레시피",
+      "title": "[AI서머리] 오큐티, 1,200큐비트 테스트베드 구축‧그렙, AI 역량 민간자격 ‘에이뎁트’ 출시",
+      "url": "https://startuprecipe.co.kr/archives/5842649",
+      "date": "2026-11-26",
+      "kind": "보도자료"
+     },
+     {
+      "media": "뉴스탭",
+      "title": "“양손 자유롭게, 작업 효율은 58% 향상” 딥파인, 삼성전자서 산업용 XR 기술 선보여",
+      "url": "https://www.newstap.co.kr/news/articleView.html?idxno=338438",
+      "date": "2026-11-26",
+      "kind": "보도자료"
+     },
+     {
+      "media": "와우테일",
+      "title": "공간지능 AI '딥파인', 삼성전자 ‘C-Lab 전시체험존’ 참가",
+      "url": "https://wowtale.net/2026/11/26/268668/",
+      "date": "2026-11-26",
+      "kind": "보도자료"
+     },
+     {
+      "media": "월간인물",
+      "title": "딥파인, 삼성전자 ‘C-Lab 전시체험존’ 참가...XR 솔루션 통한 산업 지능화 방안 제시",
+      "url": "https://www.monthlypeople.com/news/articleView.html?idxno=702194",
+      "date": "2026-11-26",
+      "kind": "보도자료"
+     },
+     {
+      "media": "벤처스퀘어",
+      "title": "딥파인, 스마트글라스로 물류 작업 효율 58% 높여…삼성전자 C-Lab서 산업용 XR 기술 선보여",
+      "url": "https://www.venturesquare.net/1131915/",
+      "date": "2026-11-27",
+      "kind": "보도자료"
+     },
+     {
+      "media": "디지털경제뉴스",
+      "title": "딥파인, 삼성전자 임직원 대상 기술 체험형 전시회 ‘C-랩’ 참가",
+      "url": "https://www.denews.co.kr/news/articleView.html?idxno=43249",
+      "date": "2026-11-27",
+      "kind": "보도자료"
+     }
+    ],
+    "releases": [
+     {
+      "title": "딥파인, 전국 6개 전통시장서 방문객 위한 AI 관광 안내 플랫폼 운영",
+      "date": "2026-11-04",
+      "count": 18
+     },
+     {
+      "title": "딥파인, 삼성전자 ‘C-Lab 전시체험존’ 참가... XR 솔루션 통한 산업 지능화 방안 제시",
+      "date": "2026-11-26",
+      "count": 19
+     }
+    ],
+    "meetings": []
    }
   },
   "더휴식": {
