@@ -1596,6 +1596,158 @@
       "EBN"
      ]
     ]
+   },
+   "2026-11": {
+    "types": {
+     "인터뷰": 4,
+     "기고": 0,
+     "기획(오픈피알)": 0,
+     "기획(외부)": 5,
+     "보도자료": 8,
+     "단순언급": 19
+    },
+    "articles": [
+     {
+      "media": "디지털데일리",
+      "title": "“단군 이래 최대 호황”…메리어트, 韓 호텔 8000실까지 늘린다",
+      "url": "https://www.ddaily.co.kr/page/view/2026110415364248824",
+      "date": "2026-11-04",
+      "kind": "기획(외부)"
+     },
+     {
+      "media": "매일경제",
+      "title": "“무심코 들어간 지방모텔, 홍콩 온 줄”...외면받던 숙박시설 핫플 만드는 이들",
+      "url": "https://www.mk.co.kr/article/12198270",
+      "date": "2026-11-05",
+      "kind": "인터뷰"
+     },
+     {
+      "media": "매일경제",
+      "title": "지방 모텔에 스토리 입혀…SNS 핫플 떴다",
+      "url": "https://www.mk.co.kr/article/12198566",
+      "date": "2026-11-05",
+      "kind": "인터뷰"
+     },
+     {
+      "media": "매일경제",
+      "title": "“무심코 들어간 지방모텔, 홍콩 온 줄”…외면받던 숙박시설 핫플 만드는 이들",
+      "url": "https://www.mk.co.kr/article/12198824",
+      "date": "2026-11-05",
+      "kind": "인터뷰"
+     },
+     {
+      "media": "머니투데이",
+      "title": "더휴식, '아늑 시그니처 구로' 브랜드 런칭 행사 개최",
+      "url": "https://www.mt.co.kr/future/2026/11/05/2026110511173010901",
+      "date": "2026-11-05",
+      "kind": "보도자료"
+     },
+     {
+      "media": "유니콘팩토리",
+      "title": "더휴식, '아늑 시그니처 구로' 브랜드 런칭 행사 개최",
+      "url": "https://www.unicornfactory.co.kr/article/2026110511173010901",
+      "date": "2026-11-05",
+      "kind": "보도자료"
+     },
+     {
+      "media": "벤처스퀘어",
+      "title": "더휴식, 메리어트 브랜드 전환 성과 공개…구로 호텔 투숙객 30%가 본보이 회원",
+      "url": "https://www.venturesquare.net/1125896/",
+      "date": "2026-11-05",
+      "kind": "보도자료"
+     },
+     {
+      "media": "테크42",
+      "title": "[스타트업 안테나] 올거나이즈 日 상장·전력망 AI 실증·원자력 창업 성과…기술·투자 저변 확장",
+      "url": "https://v.daum.net/v/20261105100818210?f=o",
+      "date": "2026-11-05",
+      "kind": "보도자료"
+     },
+     {
+      "media": "한스경제",
+      "title": "더휴식, 호텔 런칭 행사 개최",
+      "url": "http://www.hansbiz.co.kr/news/articleView.html?idxno=880122",
+      "date": "2026-11-05",
+      "kind": "보도자료"
+     },
+     {
+      "media": "이코노믹리뷰",
+      "title": "\"메리어트 달고 투자비 줄였다\" 더휴식 구로 호텔 본보이 회원 30%",
+      "url": "https://www.econovill.com/news/articleView.html?idxno=756094",
+      "date": "2026-11-05",
+      "kind": "보도자료"
+     },
+     {
+      "media": "퍼블릭타임스",
+      "title": "더휴식, 메리어트와 손잡고 미드스케일 호텔 시장 공략…국내 첫 브랜드 호텔 선보여",
+      "url": "https://www.public25.com/news/articleView.html?idxno=57918",
+      "date": "2026-11-05",
+      "kind": "보도자료"
+     },
+     {
+      "media": "트래비 매거진",
+      "title": "잘나가는 한국 호텔 시장, 메리어트가 주목한 새로운 성장 동력은?",
+      "url": "https://www.travie.com/news/articleView.html?idxno=56173",
+      "date": "2026-11-05",
+      "kind": "보도자료"
+     },
+     {
+      "media": "매일경제",
+      "title": "5성급 호텔 지을 땅 없다…글로벌 호텔이 주목한 의외의 시장 ‘이곳’",
+      "url": "https://www.mk.co.kr/article/12201580",
+      "date": "2026-11-08",
+      "kind": "기획(외부)"
+     },
+     {
+      "media": "시사저널이코노미",
+      "title": "'제2의 야놀자' 노리는 더휴식···메리어트 손잡고 글로벌 호텔 시장 공략 속도 - 시사저널e",
+      "url": "https://www.sisajournal-e.com/news/articleView.html?idxno=424839",
+      "date": "2026-11-08",
+      "kind": "기획(외부)"
+     },
+     {
+      "media": "한국경제",
+      "title": "모텔을 호텔로 바꾸면 돈 된다는데…숙박시설 밸류업의 성공 조건은?",
+      "url": "https://www.hankyung.com/article/202611083460O",
+      "date": "2026-11-09",
+      "kind": "기획(외부)"
+     },
+     {
+      "media": "오늘경제",
+      "title": "[단독] 강남 프리미엄 사우나 '리트리트 2호점' 女 이용객 \"남성 직원 들어와\"",
+      "url": "https://www.startuptoday.co.kr/news/articleView.html?idxno=818888",
+      "date": "2026-11-12",
+      "kind": "기획(외부)"
+     },
+     {
+      "media": "아웃스탠딩",
+      "title": "650억 투자 유치한 더휴식, 4년 만에 매출 15배 성장할 수 있었던 이유",
+      "url": "https://contents.premium.naver.com/outstanding/outstandcrew/contents/261117162756378et",
+      "date": "2026-11-17",
+      "kind": "인터뷰"
+     }
+    ],
+    "releases": [
+     {
+      "title": "더휴식, 국내 첫 '시리즈 바이 메리어트' 호텔 런칭 행사 개최",
+      "date": "2026-11-05",
+      "count": 8
+     }
+    ],
+    "meetings": [
+     [
+      "EBN"
+     ],
+     [
+      "디지털데일리"
+     ],
+     [
+      "브릿지경제"
+     ],
+     [
+      "머니투데이"
+     ]
+    ]
    }
   }
  },
