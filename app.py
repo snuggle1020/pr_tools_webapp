@@ -102,6 +102,23 @@ def _save_month_record(company, year, month, rec):
         st.session_state["m_saved_msg"] = ("warning", f"PDF는 받았지만 연간 리포트용 기록을 저장하지 못했습니다: {e}")
 
 
+def _month_history(company, year, month):
+    """월간 추이용 지난달까지의 형식별 건수 {형식: [12]}: Secrets 에 넣어 둔 값 위에, 앱에서 PDF를 받을 때 저장된
+    달별 기록(이번 달 앞까지)을 덮어씀. 그래서 지난달 PDF를 올리지 않아도 앱으로 만든 달은 이어진다. 없으면 None."""
+    rows = history_from_secrets(st.secrets, company, year)
+    try:
+        recs = RECORDS.monthly(company) if RECORDS else {}
+    except RecordsError:
+        recs = {}
+    for key, rec in recs.items():
+        y, m = (int(x) for x in key.split("-"))
+        if y == year and m < month and rec.get("types"):
+            rows = rows or {k: [0] * 12 for k in TYPE_ORDER}
+            for k in TYPE_ORDER:
+                rows[k][m - 1] = int(rec["types"].get(k, 0))
+    return rows
+
+
 @st.cache_data(ttl=60, show_spinner=False)
 def _stored_companies():
     try:
@@ -667,7 +684,7 @@ with tab2:
                 st.session_state["monthly"] = {
                     "company": m_keyword, "keyword": m_keyword, "year": int(m_year), "month": int(m_month),
                     "articles": arts, "releases": m_rels, "meetings": [], "plans": [],
-                    "summary": None, "trend_rows": history_from_secrets(st.secrets, m_keyword, int(m_year)),
+                    "summary": None, "trend_rows": _month_history(m_keyword, int(m_year), int(m_month)),
                     "auto_note": (n_rel, n_grp),
                     "competitors": [], "comp_names": (st.session_state.get("monthly") or {}).get("comp_names", ""),
                 }
@@ -720,8 +737,9 @@ with tab2:
         kind_, text_ = st.session_state.get("m_prev_msg", (None, None))
         if kind_:
             getattr(st, kind_)(text_)
-        elif M["trend_rows"] and M["trend_rows"] == history_from_secrets(st.secrets, M["company"], M["year"]):
-            st.info("앱에 저장해 둔 월별 건수(Secrets)를 불러왔습니다. 지난달 PDF를 올리면 그 기록으로 바뀝니다.")
+        elif M["trend_rows"] and M["trend_rows"] == _month_history(M["company"], M["year"], M["month"]):
+            st.info("앱에 저장해 둔 월별 건수(Secrets + 앱에서 받은 지난 월간 PDF 기록)를 불러왔습니다. "
+                    "지난달 PDF를 올리면 그 기록으로 바뀝니다.")
         st.success(f"{M['company']} {M['year']}년 {M['month']}월 · 기사 {len(M['articles'])}건")
         n_rel, n_grp = M.get("auto_note") or (0, 0)
         if n_rel or n_grp:
