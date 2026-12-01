@@ -325,6 +325,105 @@ def load_annual(cur_raw=None, prev_raws=(), pdf_raws=(), stored=None, company=No
     return base
 
 
+# ---------------------------------------------------------------- 보도자료 결과보고서로 만들기 (월간 리포트가 없는 고객사)
+
+def read_result_excel(raw: bytes):
+    """결과보고서 누적 엑셀(보도자료마다 시트) -> [{date, title, topic, articles: [{media,title,url,date}]}].
+    시트 형식은 report_sheet.build_sheet (C3 제목 / C5 배포일 / C6 주제 / 8행부터 B No, C 매체명, D 제목, E URL, F 게재일자)."""
+    from report_history import TOPIC_ROW, _as_date
+    wb = openpyxl.load_workbook(io.BytesIO(raw), data_only=True)
+    out = []
+    for ws in wb.worksheets:
+        if ws["B3"].value != "제목":
+            continue
+        d = _as_date(ws["C5"].value)
+        if not d:
+            continue
+        topic = ws.cell(row=TOPIC_ROW, column=3).value if ws.cell(row=TOPIC_ROW, column=2).value == "주제" else None
+        arts = []
+        for r in ws.iter_rows(min_row=8, values_only=True):
+            if len(r) < 6 or r[1] is None or not r[2]:
+                continue
+            arts.append({"media": str(r[2]).strip(), "title": str(r[3] or "").strip(), "url": str(r[4] or "").strip(),
+                         "date": _as_date(r[5]) or d})
+        out.append({"date": d, "title": str(ws["C3"].value or ""), "topic": str(topic).strip() if topic else "",
+                    "articles": arts})
+    wb.close()
+    if not out:
+        raise ValueError("보도자료 시트가 없는 엑셀입니다. 보도자료 결과보고서 탭에서 받은 누적 엑셀인지 확인하세요.")
+    return out
+
+
+def _short_title(company, title):
+    """'엠아이큐브솔루션, 3년 연속 …' -> '3년 연속 …' (앞의 회사명 떼기)."""
+    t = (title or "").strip()
+    if company and t.startswith(company):
+        t = t[len(company):].lstrip(" ,·:-")
+    return t or (title or "")
+
+
+def load_from_releases(company, year, history, excel_raw=None, today=None):
+    """월간 리포트가 없는 고객사: 보도자료 결과보고서 기록(records_store.history 모양) + 결과보고서 누적 엑셀(있으면)
+    -> build_base 와 같은 모양의 기본 데이터. 보도자료 기사만 셈 (기획·인터뷰·기고·단순언급은 기록이 없음).
+    엑셀이 없는 보도자료는 기사 목록 대신 실린 매체 목록으로 매체 통계를 내고, 대표 기사 카드는 보도자료 제목으로 씀."""
+    today = today or date.today()
+    rels = {}  # 배포일 -> {date, title, topic, n, articles}
+    for h in history or []:
+        rels[h["date"]] = {"date": h["date"], "title": h["topic"] or _short_title(company, h["title"]),
+                           "full": h["title"], "n": int(h["total"]), "media": set(h["media"]), "articles": None}
+    for r in (read_result_excel(excel_raw) if excel_raw else []):
+        old = rels.get(r["date"], {})
+        rels[r["date"]] = {"date": r["date"], "title": r["topic"] or old.get("title") or _short_title(company, r["title"]),
+                           "full": r["title"], "n": len(r["articles"]), "media": {a["media"] for a in r["articles"]},
+                           "articles": r["articles"]}
+    if not rels:
+        raise ValueError(f"{company} 보도자료 결과보고서 기록이 없습니다.")
+
+    def monthly_of(y):
+        out = {k: [0] * 12 for k, _, _ in TYPES5}
+        for r in rels.values():
+            if r["articles"] is not None:  # 엑셀이 있으면 기사 게재일 기준
+                for a in r["articles"]:
+                    if a["date"].year == y:
+                        out["release"][a["date"].month - 1] += 1
+            elif r["date"].year == y:
+                out["release"][r["date"].month - 1] += r["n"]
+        return out
+
+    cur = sorted((r for r in rels.values() if r["date"].year == year), key=lambda r: r["date"])
+    if not cur:
+        raise ValueError(f"{company} {year}년 보도자료 결과보고서 기록이 없습니다.")
+    monthly = monthly_of(year)
+    on = [i + 1 for i, v in enumerate(monthly["release"]) if v] or [cur[-1]["date"].month]
+    last = 12 if year < today.year else min(12, max(on[-1], today.month - 1))
+
+    releases, articles, no_excel = [], [], 0
+    for r in cur:
+        releases.append({"title": r["title"], "date": r["date"], "n": r["n"], "months": [r["date"].month],
+                         "topic": guess_topic(r["full"])})
+        if r["articles"] is not None:
+            for a in r["articles"]:
+                articles.append({"media": canon_media(a["media"]), "title": a["title"], "url": a["url"], "date": a["date"],
+                                 "kind": "release", "portal": None, "reporter": None})
+        else:
+            no_excel += 1
+            for m in sorted(r["media"], key=media_sort_key):
+                articles.append({"media": canon_media(m), "title": r["title"], "url": "", "date": r["date"],
+                                 "kind": "release", "portal": None, "reporter": None, "no_detail": True})
+
+    prev = []
+    for y in sorted({r["date"].year for r in rels.values() if r["date"].year < year}):
+        prev.append({"year": y, "monthly": monthly_of(y), "releases": sum(1 for r in rels.values() if r["date"].year == y)})
+
+    notes = ["보도자료 결과보고서 기록으로 만들었습니다. 보도자료 기사만 세며, 기획·인터뷰·기고·단순언급은 기록이 없어 빠집니다."]
+    if no_excel:
+        notes.append(f"보도자료 {no_excel}건은 기사별 제목·URL이 없어(저장된 기록은 매체 목록만 있음) 포털·기자 확인을 못 하고, "
+                     "하이라이트 카드는 보도자료 제목으로 들어갑니다. 결과보고서 누적 엑셀을 올리면 기사 단위로 채워집니다.")
+    return {"company": company, "year": year, "last_month": last, "monthly": monthly, "releases": releases,
+            "articles": articles, "meetings": [], "notes": notes, "prev_years": prev, "by_year": {},
+            "release_only": True}
+
+
 # ---------------------------------------------------------------- 포털 · 기자명 확인 (엑셀에 없음)
 
 def check_portal(article, client_id, client_secret):
@@ -481,7 +580,7 @@ def compose_annual(base, company, releases, highlights, summary_text, wrap):
         "yearly": yearly[-6:], "highlights": sorted(highlights, key=lambda a: a["date"] or date.max)[:6],
         "media_types": media_types, "key_media": key_share, "media_total": len(arts),
         "portals": portals, "top_media": top_media, "top_reporters": top_reporters, "meet": meet,
-        "summary": summary_text, "wrap": wrap,
+        "summary": summary_text, "wrap": wrap, "release_only": bool(base.get("release_only")),
     }
 
 
@@ -549,8 +648,9 @@ def highlight_candidates(articles, releases):
     return sorted(out, key=lambda a: (a["date"] or date.max, media_sort_key(a["media"])))
 
 
-def default_highlights(cands, releases, n=6):
-    """기본 하이라이트: 가장 많이 실린 보도자료의 대표 기사 + 인터뷰 > 기고 > 기획 (매체 영향력 순)으로 n건."""
+def default_highlights(cands, releases, n=6, fill_releases=False):
+    """기본 하이라이트: 가장 많이 실린 보도자료의 대표 기사 + 인터뷰 > 기고 > 기획 (매체 영향력 순)으로 n건.
+    fill_releases: 그래도 n건이 안 되면 많이 실린 보도자료 순으로 대표 기사를 채움 (결과보고서 기록으로 만든 리포트)."""
     picked = []
     if releases:
         top = max(releases, key=lambda r: r["n"])["title"]
@@ -565,6 +665,12 @@ def default_highlights(cands, releases, n=6):
             continue
         seen.add(_norm_title(a["title"])[:20])
         picked.append(a)
+    if fill_releases:
+        n_of = {r["title"]: r["n"] for r in releases}
+        for a in sorted((a for a in cands if a.get("release") and a not in picked), key=lambda a: -n_of.get(a["release"], 0)):
+            if len(picked) >= n:
+                break
+            picked.append(a)
     return {a["url"] or a["title"] for a in picked}
 
 

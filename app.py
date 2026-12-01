@@ -40,7 +40,7 @@ from monthly_report import (
 )
 from annual_report import (
     PORTALS, TOPICS, add_saved_years, check_portal, compose_annual, month_to_record, record_from_monthly, default_highlights, default_summary, default_wrap, fetch_reporter,
-    highlight_candidates, load_annual,
+    highlight_candidates, load_annual, load_from_releases,
 )
 from annual_pdf import build_annual_pdf
 
@@ -121,8 +121,9 @@ def _month_history(company, year, month):
 
 @st.cache_data(ttl=60, show_spinner=False)
 def _stored_companies():
+    """연간 탭 고객사 목록: 월간 기록 + 보도자료 결과보고서 기록이 있는 고객사."""
     try:
-        return RECORDS.monthly_companies() if RECORDS else []
+        return sorted(set(RECORDS.monthly_companies()) | set(RECORDS.release_companies())) if RECORDS else []
     except RecordsError:
         return []
 
@@ -1140,7 +1141,8 @@ with tab_y:
     st.caption(
         "월간 PR리포트 탭에서 PDF를 받을 때마다 그 달 기록이 앱에 저장됩니다. **고객사와 연도만 고르면** 저장된 기록으로 연간 PDF를 만듭니다. "
         "앱 이전에 엑셀로 만든 달(올해 가장 최근 달 엑셀, 지난 해 12월 엑셀)이나 기록이 없는 달의 월간 PDF는 아래에서 올리고, "
-        "'기록으로 저장'을 한 번 누르면 다음부터는 파일 없이 됩니다."
+        "'기록으로 저장'을 한 번 누르면 다음부터는 파일 없이 됩니다. "
+        "그 해 월간 기록이 없는 고객사는 **보도자료 결과보고서 기록**으로 만듭니다 (보도자료 기사만 집계)."
     )
     companies = _stored_companies()
     yk1, yk2, yk3 = st.columns([3, 1.2, 1.6], vertical_alignment="bottom")
@@ -1158,23 +1160,32 @@ with tab_y:
         y_cur = yc1.file_uploader("그 해 PR리포트 엑셀 (엑셀로 만든 달이 있을 때 · 가장 최근 달 파일)", type=["xlsx"], key="y_cur")
         y_prev = yc2.file_uploader("지난 해 PR리포트 엑셀 (해마다 12월 파일, 여러 개)", type=["xlsx"],
                                    accept_multiple_files=True, key="y_prev")
+        y_res = st.file_uploader("보도자료 결과보고서 누적 엑셀 (월간 리포트가 없는 고객사 · 선택) — 올리면 기사별 제목·URL로 포털·기자·하이라이트까지 채웁니다",
+                                 type=["xlsx"], key="y_res")
     y_has = bool(y_pdfs) or y_cur is not None or bool(y_prev)
     y_key = (("files", tuple(f.file_id for f in y_pdfs or []), y_cur.file_id if y_cur else None,
               tuple(f.file_id for f in y_prev or [])) if y_has else None)
+    if y_res is not None and not y_has and y_pick:
+        y_key = ("releases", y_pick, int(y_year), y_res.file_id)
     if y_go:
-        y_key = ("stored", y_pick, int(y_year), st.session_state.get("y_run", 0))
+        y_key = ("stored", y_pick, int(y_year), y_res.file_id if y_res else None, st.session_state.get("y_run", 0))
     if y_key and st.session_state.get("y_key") != y_key:
         st.session_state["y_key"] = y_key
         try:
             with st.spinner("기록 읽는 중..."):
                 stored = (lambda c: RECORDS.monthly(c)) if RECORDS else None
-                if y_key[0] == "stored":
-                    base_y = load_annual(stored=stored, company=y_pick, year=int(y_year))
+                m_recs = RECORDS.monthly(y_pick) if (RECORDS and y_key[0] != "files") else {}
+                if y_key[0] != "files" and not any(k.startswith(f"{int(y_year)}-") for k in m_recs):
+                    # 그 해 월간 기록이 없음 -> 보도자료 결과보고서 기록(+ 올린 누적 엑셀)으로
+                    base_y = load_from_releases(y_pick, int(y_year), RECORDS.history(y_pick) if RECORDS else [],
+                                                y_res.getvalue() if y_res else None)
+                elif y_key[0] != "files":
+                    base_y = load_annual(stored=m_recs, company=y_pick, year=int(y_year))
                 else:
                     base_y = load_annual(y_cur.getvalue() if y_cur else None, [f.getvalue() for f in y_prev or []],
                                          [f.getvalue() for f in y_pdfs or []], stored=stored,
                                          company=y_pick or None, year=int(y_year))
-                base_y["saved_years"] = add_saved_years(base_y, st.secrets)
+                base_y["saved_years"] = [] if base_y.get("release_only") else add_saved_years(base_y, st.secrets)
                 st.session_state["annual"] = base_y
         except Exception as e:
             st.session_state["annual"] = None
@@ -1194,23 +1205,28 @@ with tab_y:
     if Y:
         run = st.session_state["y_run"]
         partial = Y["last_month"] < 12
-        st.success(f"{Y['company']} {Y['year']}년 1~{Y['last_month']}월 · 주요 기사 {len(Y['articles'])}건 · "
-                   f"보도자료 {len(Y['releases'])}건 · 기자 미팅 {len(Y['meetings'])}회"
+        R_ONLY = bool(Y.get("release_only"))
+        st.success(f"{Y['company']} {Y['year']}년 1~{Y['last_month']}월 · {'보도자료 기사' if R_ONLY else '주요 기사'} {len(Y['articles'])}건 · "
+                   f"보도자료 {len(Y['releases'])}건" + ("" if R_ONLY else f" · 기자 미팅 {len(Y['meetings'])}회")
                    + (" · 지난 해 " + ", ".join(f"{p['year']}년" + ("(저장된 기록)" if p.get("saved") else "") for p in Y["prev_years"])
                       if Y["prev_years"] else ""))
         for note in Y.get("notes", []):
             st.warning(note)
         if not any(p["year"] == Y["year"] - 1 for p in Y["prev_years"]):
             st.info(f"{Y['year'] - 1}년 기록이 없어 전년 대비 수치와 월별 추이의 전년 점선은 빠집니다. "
-                    f"{Y['year'] - 1}년 12월 PR리포트 엑셀을 올리고 기록으로 저장하면 들어갑니다.")
+                    + (f"{Y['year'] - 1}년 보도자료 결과보고서 기록이 쌓이면 들어갑니다." if R_ONLY else
+                       f"{Y['year'] - 1}년 12월 PR리포트 엑셀을 올리고 기록으로 저장하면 들어갑니다."))
         elif partial:
             st.caption(f"올해가 {Y['last_month']}월까지라 전년 대비는 {Y['year'] - 1}년 1~{Y['last_month']}월과 비교합니다.")
         y_company = st.text_input("PDF에 표시할 고객사명", value=Y["company"], key=f"y_company_{run}")
 
         # ① 보도자료
         st.markdown("##### ① 보도자료 확인")
-        st.caption("달마다 보도자료 표를 모아 달을 넘겨 이어 실린 건은 하나로 합쳤습니다. **배포일**은 그 달 보도자료 기사가 몰린 날짜로, "
-                   "**주제**는 제목으로 추정했으니 확인하세요. 배포일로 요일별 평균과 주요 매체 수를 셉니다.")
+        if R_ONLY:
+            st.caption("보도자료 결과보고서 기록입니다. 이름은 결과보고서에 저장한 짧은 주제(없으면 제목), **주제** 분류는 제목으로 추정했으니 확인하세요.")
+        else:
+            st.caption("달마다 보도자료 표를 모아 달을 넘겨 이어 실린 건은 하나로 합쳤습니다. **배포일**은 그 달 보도자료 기사가 몰린 날짜로, "
+                       "**주제**는 제목으로 추정했으니 확인하세요. 배포일로 요일별 평균과 주요 매체 수를 셉니다.")
         rel_df = st.data_editor(
             pd.DataFrame([{"보도자료": r["title"], "배포일": r["date"], "주제": r["topic"], "게재 수": r["n"]} for r in Y["releases"]],
                          columns=["보도자료", "배포일", "주제", "게재 수"]),
@@ -1239,7 +1255,7 @@ with tab_y:
                    "가장 많이 실린 보도자료와 인터뷰를 먼저 골라 두었습니다. PDF 카드를 누르면 기사로 이동합니다.")
         _kname = {"release": "보도자료", "plan": "기획", "interview": "인터뷰", "contrib": "기고"}
         cands = highlight_candidates(Y["articles"], y_releases)
-        picked = default_highlights(cands, y_releases)
+        picked = default_highlights(cands, y_releases, fill_releases=R_ONLY)
         hl_df = st.data_editor(
             pd.DataFrame([{"넣기": (a["url"] or a["title"]) in picked, "형식": _kname[a["kind"]], "매체": a["media"],
                            "제목": a["title"], "게재일": a["date"], "URL": a["url"]} for a in cands],
@@ -1261,8 +1277,12 @@ with tab_y:
         st.markdown("##### ③ 포털·기자명 확인")
         st.caption("월간 리포트에는 포털(네이버 CP·검색제휴·다음·구글)과 기자명이 없어서 기사마다 확인합니다 (1~2분). "
                    "확인하기 전에는 PDF에서 '포털별 게재 수'와 '기자 TOP 5'가 빠집니다. 기자명은 기사 본문의 'OOO 기자'를 읽은 것이라 아래 표에서 고칠 수 있습니다.")
-        if st.button("🔎 포털·기자명 확인", key=f"y_check_{run}", disabled=not Y["articles"]):
-            arts = Y["articles"]
+        checkable = [a for a in Y["articles"] if not a.get("no_detail")]
+        if R_ONLY and len(checkable) < len(Y["articles"]):
+            st.caption("저장된 결과보고서 기록에는 기사별 제목·URL이 없어 그 보도자료 기사는 확인하지 못합니다. "
+                       "위 '파일 올리기'에서 결과보고서 누적 엑셀을 올리면 확인할 수 있습니다.")
+        if st.button("🔎 포털·기자명 확인", key=f"y_check_{run}", disabled=not checkable):
+            arts = checkable
             bar = st.progress(0.0, text="기사 확인 중...")
 
             def _check(a):

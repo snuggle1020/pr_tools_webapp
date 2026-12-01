@@ -180,6 +180,11 @@ class RecordsStore:
                     continue
                 raise
 
+    def release_companies(self):
+        """보도자료 결과보고서 기록이 있는 고객사."""
+        data, _ = self._read_raw()
+        return sorted(c for c, rows in data["companies"].items() if rows)
+
     def monthly_companies(self):
         data, _ = self._read_raw()
         return sorted(data.get("monthly", {}))

@@ -161,13 +161,19 @@ def _intro(d):
     return Block(h, draw)
 
 
+def _series(d):
+    """표에 쓸 형식. 결과보고서 기록으로 만든 리포트는 보도자료만 셈."""
+    return [x for x in SERIES if x[0] == "release"] if d.get("release_only") else SERIES
+
+
 def _monthly(d):
+    series = _series(d)
     prev = d["prev_monthly"]
     last = d["last_month"]
     tot = d["monthly_total"]
     peak = max(range(last), key=lambda i: tot[i]) if any(tot[:last]) else None
     pad, chart_h, head_h, row_h = 12, 92, 17, 15.5
-    box_h = pad + chart_h + 6 + head_h + 6 * row_h + pad
+    box_h = pad + chart_h + 6 + head_h + (len(series) + 1) * row_h + pad
     h = SEC_H + box_h
 
     def legend(right, top):
@@ -197,13 +203,13 @@ def _monthly(d):
         sc = (chart_h - 14) / mx
         # 가장 많은 달 세로 띠
         if peak is not None:
-            p.rect(cx(peak) - slot / 2, base + 6, slot, head_h + 6 * row_h, fill=SOFT_BLUE)
+            p.rect(cx(peak) - slot / 2, base + 6, slot, head_h + (len(series) + 1) * row_h, fill=SOFT_BLUE)
         bw = min(17, slot * 0.6)
         for i in range(12):
             if i >= last:
                 continue
             y = base
-            for key, _, col in SERIES:
+            for key, _, col in series:
                 v = d["monthly"][key][i]
                 if v:
                     p.rect(cx(i) - bw / 2, y - v * sc, bw, v * sc, fill=col)
@@ -229,7 +235,7 @@ def _monthly(d):
         p.text(ix + iw, t + 4.5, "합계", font=SEMI, size=8.5, color=MUTED, align="right")
         p.hline(ix, t + head_h, iw, color=INK, lw=0.8)
         t += head_h
-        for key, name, col in SERIES:
+        for key, name, col in series:
             p.rect(ix, t + 4.5, 6.5, 6.5, fill=col, r=1.5)
             p.text(ix + 10, t + 4, name, size=8.5)
             for i in range(12):
@@ -249,7 +255,7 @@ def _yoy(d):
     py, cy = d["year"] - 1, d["year"]
     pt = d["prev_types"]
     rows, rates = [], []
-    for key, name, _ in SERIES:
+    for key, name, _ in _series(d):
         cur = d["types"][key]
         pv = pt[key] if pt else None
         r = _pct(cur, pv) if pv else None
@@ -327,7 +333,8 @@ def _highlights(d):
     h = SEC_H + rows * card_h + (rows - 1) * gap
 
     def draw(p, top):
-        _section(p, X0, top, d["_num"]["04"], "올해의 하이라이트", note="제목을 누르면 기사로 이동")
+        _section(p, X0, top, d["_num"]["04"], "올해의 하이라이트",
+                 note="제목을 누르면 기사로 이동" if any(a.get("url") for a in hs) else None)
         for i, a in enumerate(hs):
             x = X0 + (i % 3) * (cw + gap)
             t = top + SEC_H + (i // 3) * (card_h + gap)
@@ -524,7 +531,7 @@ def build_annual_pdf(d):
 
     # 들어갈 구역 (키 순서 = 번호 순서). 데이터가 없으면 빠지고 번호가 당겨짐
     plan = [["01", "02"], ["03", "04", "05"], ["07", "08"], ["10", "12", "13"]]
-    has = {"01": True, "02": True, "03": True, "04": bool(d["highlights"]), "05": bool(d["releases"]),
+    has = {"01": True, "02": not (d.get("release_only") and not d["prev_types"]), "03": True, "04": bool(d["highlights"]), "05": bool(d["releases"]),
            "06": bool(d["releases"]), "07": bool(d["releases"]), "08": bool(d["media_types"]),
            "09": bool(d["portals"]), "10": bool(d["top_media"]), "11": bool(d["top_reporters"]) and bool(d["top_media"]),
            "12": bool(d["meet"] and d["meet"]["meetings"]), "13": False}
