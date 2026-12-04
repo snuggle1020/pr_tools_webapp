@@ -183,8 +183,12 @@ class _Page:
         self.c.linkURL(url, (x, self.y(top + h), x + w, self.y(top)), relative=0)
 
 
-def _article_kind(title):
-    """묶음: 여러 기업 소식을 함께 다룬 브리핑·뉴스레터형 (제목이 [코너명] 으로 시작)."""
+ARTICLE_KINDS = ("단독", "묶음")
+
+
+def article_kind(title):
+    """묶음: 여러 기업 소식을 함께 다룬 브리핑·뉴스레터형 (제목이 [코너명] 으로 시작).
+    자동 판단이 틀리면 앱 표에서 담당자가 고치고, 그 값은 행의 '기사유형'으로 들어온다."""
     return "묶음" if title.startswith("[") else "단독"
 
 
@@ -206,7 +210,7 @@ def _prepare(rows):
             "portal": ("네이버 CP" if cp else "네이버 검색제휴") if naver else portals[0],
             "portals_text": "/".join(portals),
             "category": media_category(r["매체명"]),
-            "kind": _article_kind(title),
+            "kind": r.get("기사유형") or article_kind(title),
         })
     # 네이버 CP사 -> 검색제휴사 -> 다음 -> 구글, 각각 매체 유형 순(통신사 > 일간지 > ... > 온라인매체)
     out.sort(key=lambda a: (PORTAL_RANK[a["portal"]], media_sort_key(a["media"]), a["dt"]))

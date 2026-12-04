@@ -23,11 +23,11 @@ from report_sheet import (
     EXTRA_PORTALS, MIN_SHARED_CHUNKS, apply_manual_portals, build_sheet, derive_company, derive_keyword,
     domain_of, load_domain_map, report_sort_key, resolve_coverage, title_overlap, write_topics,
 )
-from report_pdf import auto_topic, build_pdf
+from report_pdf import ARTICLE_KINDS, article_kind, auto_topic, build_pdf
 from report_history import build_comparison, read_history
 from records_store import RecordsError, RecordsStore
 from article_meta import complete_truncated_titles, fetch_article_meta, load_domain_map, normalize_url
-from work_file import dump_work, load_work, restore_choices
+from work_file import dump_work, load_work, restore_choices, restore_kinds
 from pr_report_core import fetch_month_articles, classify_row, clean_html
 from daily_collect_sheet import build_daily_sheet
 # 같은 이름 함수가 결과보고서(report_history)·연간(annual_report)에도 있어서 월간 것은 별칭으로 가져옴
@@ -262,7 +262,8 @@ with tab1:
                 saved_work = st.session_state.get("saved_work")
                 if saved_work and saved_work["title"] == title:
                     excluded, portals, manual_saved, known = restore_choices(saved_work, rows)
-                    st.session_state["report"]["restore"] = {"excluded": excluded, "portals": portals, "known": known}
+                    st.session_state["report"]["restore"] = {"excluded": excluded, "portals": portals, "known": known,
+                                                             "kinds": restore_kinds(saved_work, rows)}
                     st.session_state["report"]["saved_topics"] = saved_work.get("topics", {})
                     st.session_state[f"fetched_{run}"] = {"matched": {}, "fetched": manual_saved, "n": 0}
 
@@ -295,7 +296,9 @@ with tab1:
             "**⚠ 본문 확인 필요** 기사는 처음에 **포함**이 해제돼 있으니, 넣을 기사만 체크하세요. "
             "보고서에서 뺄 기사는 **포함** 체크를 해제하세요. "
             "다음·구글은 자동 수집이 안 되니 직접 확인한 노출을 체크하면 PDF·엑셀에 바로 반영됩니다. "
-            "**매체명**이 틀리면 칸을 눌러 고치세요. 고친 이름은 저장돼 다음 보고서부터 같은 매체에 자동으로 쓰입니다."
+            "**매체명**이 틀리면 칸을 눌러 고치세요. 고친 이름은 저장돼 다음 보고서부터 같은 매체에 자동으로 쓰입니다. "
+            "**유형**은 제목이 [코너명]으로 시작하면 묶음으로 자동 표시되니, 여러 기업을 함께 다룬 기획기사처럼 "
+            "틀린 경우만 고치세요."
         )
 
         def _check_note(r):
@@ -307,6 +310,7 @@ with tab1:
 
         notes = [_check_note(r) for r in rows]
         restore = report.get("restore") or {"excluded": set(), "portals": {}, "known": set()}
+        saved_kinds = restore.get("kinds", {})  # 작업 파일에서 고쳐 둔 기사 유형 {URL: 단독/묶음}
 
         def _default_include(r):
             # 작업 파일에서 이미 포함/해제를 정한 기사는 그 선택대로, 처음 보는 기사는 '본문 확인 필요'면 해제 상태로 시작
@@ -319,10 +323,12 @@ with tab1:
         flags = st.data_editor(
             pd.DataFrame(
                 [{"포함": _default_include(rows[i]), "확인": notes[i],
-                  "매체명": rows[i]["매체명"], "제목": rows[i]["제목"], "게재일": rows[i]["게재일자"].date(),
+                  "매체명": rows[i]["매체명"], "제목": rows[i]["제목"],
+                  "유형": saved_kinds.get(rows[i]["URL"]) or article_kind(rows[i]["제목"]),
+                  "게재일": rows[i]["게재일자"].date(),
                   "다음": "다음" in restore["portals"].get(rows[i]["URL"], ()),
                   "구글": "구글" in restore["portals"].get(rows[i]["URL"], ())} for i in order],
-                columns=["포함", "확인", "매체명", "제목", "게재일", "다음", "구글"],
+                columns=["포함", "확인", "매체명", "제목", "유형", "게재일", "다음", "구글"],
             ),
             disabled=["확인", "제목", "게재일"],
             hide_index=True,
@@ -331,11 +337,12 @@ with tab1:
             column_config={
                 "포함": st.column_config.CheckboxColumn("포함", width="small"),
                 "확인": st.column_config.TextColumn("확인", width="medium"),
+                "유형": st.column_config.SelectboxColumn("유형", options=ARTICLE_KINDS, required=True, width="small"),
                 "다음": st.column_config.CheckboxColumn("다음에도 노출", width="small"),
                 "구글": st.column_config.CheckboxColumn("구글에도 노출", width="small"),
             },
         )
-        included, extra, renamed = [], {}, {}
+        included, extra, renamed, kinds = [], {}, {}, {}
         for pos, i in enumerate(order):
             name = flags.iloc[pos]["매체명"]
             name = "" if name is None or pd.isna(name) else str(name).strip()
@@ -343,6 +350,11 @@ with tab1:
             if name and name != row["매체명"]:  # 표에서 고친 매체명
                 renamed[domain_of(row["URL"])] = name
                 row = dict(row, 매체명=name)
+            kind = flags.iloc[pos]["유형"]
+            if kind in ARTICLE_KINDS:  # 표에서 고른 유형 (단독/묶음) 그대로 PDF에
+                row = dict(row, 기사유형=kind)
+                if kind != article_kind(row["제목"]):
+                    kinds[row["URL"]] = kind  # 작업 파일에 남길 '고친' 유형
             if not bool(flags.iloc[pos]["포함"]):
                 continue
             included.append(row)
@@ -405,9 +417,9 @@ with tab1:
         if fetched_state["matched"]:
             st.caption(f"네이버 목록에 있는 기사 {len(fetched_state['matched'])}건은 다음·구글 노출로 반영했습니다.")
 
-        manual_cols = ["매체명", "제목", "게재일", "다음", "구글", "URL", "비고"]
+        manual_cols = ["매체명", "제목", "유형", "게재일", "다음", "구글", "URL", "비고"]
         manual_src = pd.DataFrame(
-            [{"매체명": m["매체명"], "제목": m["제목"],
+            [{"매체명": m["매체명"], "제목": m["제목"], "유형": m.get("기사유형") or article_kind(m["제목"] or ""),
               "게재일": m["게재일자"].date() if m["게재일자"] else dist_date,
               "다음": "다음" in m["포털"], "구글": "구글" in m["포털"], "URL": m["URL"],
               "비고": m["note"] + (" → 게재일은 배포일로 넣음" if not m["게재일자"] else "")}
@@ -424,6 +436,7 @@ with tab1:
             disabled=["비고"],
             key=f"manual_articles_{run}_{fetched_state['n']}",
             column_config={
+                "유형": st.column_config.SelectboxColumn("유형", options=ARTICLE_KINDS, width="small"),
                 "게재일": st.column_config.DateColumn("게재일", default=dist_date, format="YYYY-MM-DD"),
                 "다음": st.column_config.CheckboxColumn("다음", default=False, width="small"),
                 "구글": st.column_config.CheckboxColumn("구글", default=True, width="small"),
@@ -441,17 +454,19 @@ with tab1:
             pub = m.get("게재일")
             pub = pub if isinstance(pub, date) and not pd.isna(pub) else dist_date
             note = m.get("비고")
+            kind = m.get("유형")
+            kind = kind if kind in ARTICLE_KINDS else article_kind(art_title)  # 새로 추가한 행은 제목으로 자동 판단
             table_now.append({
                 "매체명": media, "제목": art_title, "URL": url,
                 "게재일자": datetime.combine(pub, datetime.min.time()), "포털": set(portals),
-                "note": "" if note is None or pd.isna(note) else str(note),
+                "note": "" if note is None or pd.isna(note) else str(note), "기사유형": kind,
             })
             if not (media and art_title and url and portals):
                 skipped += 1
                 continue
             manual.append({
                 "매체명": media, "제목": art_title, "URL": url,
-                "게재일자": datetime.combine(pub, datetime.min.time()), "포털": portals,
+                "게재일자": datetime.combine(pub, datetime.min.time()), "포털": portals, "기사유형": kind,
             })
         # 다음에 '기사 정보 불러오기'를 누를 때 지금 표 내용을 그대로 이어가기 위해 보관
         st.session_state[f"manual_table_{run}"] = table_now
@@ -545,7 +560,8 @@ with tab1:
         )
         d3.download_button(
             "💾 작업 저장",
-            data=dump_work(title, dist_date, rows, included, extra, manual, company=report.get("company_input", ""), topics=topics),
+            data=dump_work(title, dist_date, rows, included, extra, manual, company=report.get("company_input", ""), topics=topics,
+                           kinds=kinds),
             file_name=f"작업_{company}_{dist_date:%y%m%d}.json",
             mime="application/json",
             width="stretch",
