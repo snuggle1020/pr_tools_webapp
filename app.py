@@ -26,7 +26,7 @@ from report_sheet import (
 from report_pdf import ARTICLE_KINDS, article_kind, auto_topic, build_pdf
 from report_history import build_comparison, read_history
 from records_store import RecordsError, RecordsStore
-from article_meta import complete_truncated_titles, fetch_article_meta, load_domain_map, normalize_url
+from article_meta import complete_truncated_titles, fetch_article_meta, fetch_naver_article_meta, load_domain_map, normalize_url
 from work_file import dump_work, load_work, restore_choices, restore_kinds
 from pr_report_core import fetch_month_articles, classify_row, clean_html
 from daily_collect_sheet import build_daily_sheet
@@ -372,12 +372,15 @@ with tab1:
         if n_excluded:
             st.caption(f"포함 해제: {n_excluded}건은 PDF·엑셀에서 빠집니다.")
 
-        st.markdown("###### 다음·구글에서만 찾은 기사")
+        st.markdown("###### 직접 추가하는 기사 (네이버·다음·구글)")
         st.caption(
             "기사 링크를 한 줄에 하나씩 붙여넣고 **기사 정보 불러오기**를 누르면 매체명·제목·게재일을 자동으로 채웁니다. "
-            "네이버 목록에 이미 있는 기사 링크면 그 기사에 다음·구글 노출로 반영됩니다."
+            "위 목록에서 빠진 네이버 기사는 **네이버** 칸에 넣으세요. 매체 원문 링크와 네이버 뉴스 링크 모두 됩니다. "
+            "위 목록에 이미 있는 기사 링크면 그 기사에 다음·구글 노출로 반영됩니다."
         )
-        u1, u2 = st.columns(2)
+        u0, u1, u2 = st.columns(3)
+        naver_text = u0.text_area("네이버에서 찾은 기사 URL", key=f"naver_urls_{run}", height=110,
+                                  placeholder="https://n.news.naver.com/...")
         daum_text = u1.text_area("다음에서 찾은 기사 URL", key=f"daum_urls_{run}", height=110,
                                  placeholder="https://www.example.co.kr/news/...")
         google_text = u2.text_area("구글에서 찾은 기사 URL", key=f"google_urls_{run}", height=110,
@@ -385,7 +388,7 @@ with tab1:
         fetched_key = f"fetched_{run}"
         if st.button("기사 정보 불러오기", key=f"fetch_btn_{run}"):
             portals_by_url = {}
-            for portal, text in (("다음", daum_text), ("구글", google_text)):
+            for portal, text in (("네이버", naver_text), ("다음", daum_text), ("구글", google_text)):
                 for u in re.findall(r"https?://[^\s<>\"']+", text or ""):
                     portals_by_url.setdefault(u.rstrip(".,)"), set()).add(portal)
             naver_by_url = {normalize_url(r["URL"]): r["URL"] for r in rows}
@@ -397,35 +400,47 @@ with tab1:
             with st.spinner(f"기사 {len(portals_by_url)}건 정보 불러오는 중..."):
                 domain_map = {**load_domain_map(), **report.get("media_map", {})}
                 for u, ps in portals_by_url.items():
-                    naver_url = naver_by_url.get(normalize_url(u))
-                    if naver_url:
-                        matched.setdefault(naver_url, set()).update(ps)
+                    key, meta = normalize_url(u), None
+                    if "네이버" in ps and key not in naver_by_url:
+                        meta = fetch_naver_article_meta(u, domain_map)
+                        key = normalize_url(meta["URL"])  # 네이버 뉴스 링크는 원문 링크로 바뀜
+                    if key in naver_by_url:
+                        matched.setdefault(naver_by_url[key], set()).update(ps)
                         continue
-                    if normalize_url(u) in by_url:  # 이미 표에 있는 기사면 포털만 더함
-                        by_url[normalize_url(u)]["포털"] = set(by_url[normalize_url(u)]["포털"]) | ps
+                    if key in by_url:  # 이미 표에 있는 기사면 포털만 더함
+                        by_url[key]["포털"] = set(by_url[key]["포털"]) | ps
+                        if meta:
+                            by_url[key]["네이버CP"] = meta["네이버CP"]
                         continue
-                    meta = fetch_article_meta(u, domain_map)
+                    meta = meta or fetch_article_meta(u, domain_map)
                     meta["포털"] = ps
                     fetched.append(meta)
-                    by_url[normalize_url(u)] = meta
+                    by_url[key] = meta
             st.session_state[fetched_key] = {"matched": matched, "fetched": fetched, "n": prev["n"] + 1}
         fetched_state = st.session_state.get(fetched_key, {"matched": {}, "fetched": [], "n": 0})
 
         for url, ps in fetched_state["matched"].items():
             if url in extra:  # 포함 해제한 기사는 그대로 제외
-                extra[url] |= ps
-        if fetched_state["matched"]:
-            st.caption(f"네이버 목록에 있는 기사 {len(fetched_state['matched'])}건은 다음·구글 노출로 반영했습니다.")
+                extra[url] |= ps & set(EXTRA_PORTALS)
+        n_matched = sum(bool(ps & set(EXTRA_PORTALS)) for ps in fetched_state["matched"].values())
+        if n_matched:
+            st.caption(f"네이버 목록에 있는 기사 {n_matched}건은 다음·구글 노출로 반영했습니다.")
+        already = [r for r in rows if "네이버" in fetched_state["matched"].get(r["URL"], ())]
+        if already:
+            st.caption("위 목록에 이미 있어 새로 추가하지 않은 네이버 기사: " + ", ".join(r["매체명"] for r in already)
+                       + " (포함 체크가 풀려 있으면 위 표에서 체크하세요)")
 
-        manual_cols = ["매체명", "제목", "유형", "게재일", "다음", "구글", "URL", "비고"]
+        manual_cols = ["매체명", "제목", "유형", "게재일", "네이버", "네이버CP", "다음", "구글", "URL", "비고"]
         manual_src = pd.DataFrame(
             [{"매체명": m["매체명"], "제목": m["제목"], "유형": m.get("기사유형") or article_kind(m["제목"] or ""),
               "게재일": m["게재일자"].date() if m["게재일자"] else dist_date,
+              "네이버": "네이버" in m["포털"], "네이버CP": bool(m.get("네이버CP")),
               "다음": "다음" in m["포털"], "구글": "구글" in m["포털"], "URL": m["URL"],
               "비고": m["note"] + (" → 게재일은 배포일로 넣음" if not m["게재일자"] else "")}
              for m in fetched_state["fetched"]],
             columns=manual_cols,
-        ).astype({"매체명": "str", "제목": "str", "다음": "bool", "구글": "bool", "URL": "str", "비고": "str"})
+        ).astype({"매체명": "str", "제목": "str", "네이버": "bool", "네이버CP": "bool", "다음": "bool", "구글": "bool",
+                  "URL": "str", "비고": "str"})
         if fetched_state["fetched"]:
             st.caption("불러온 내용이 틀리면 표에서 바로 고치세요. 뺄 기사는 행을 선택해 삭제하면 됩니다.")
         manual_df = st.data_editor(
@@ -438,6 +453,10 @@ with tab1:
             column_config={
                 "유형": st.column_config.SelectboxColumn("유형", options=ARTICLE_KINDS, width="small"),
                 "게재일": st.column_config.DateColumn("게재일", default=dist_date, format="YYYY-MM-DD"),
+                "네이버": st.column_config.CheckboxColumn("네이버", default=False, width="small"),
+                "네이버CP": st.column_config.CheckboxColumn(
+                    "네이버CP", default=False, width="small",
+                    help="네이버 뉴스 페이지(n.news.naver.com)로 열리는 기사면 체크합니다. 링크로 불러오면 자동으로 채워집니다."),
                 "다음": st.column_config.CheckboxColumn("다음", default=False, width="small"),
                 "구글": st.column_config.CheckboxColumn("구글", default=True, width="small"),
                 "비고": st.column_config.TextColumn("비고", width="medium"),
@@ -448,7 +467,8 @@ with tab1:
             media, art_title, url = (
                 "" if pd.isna(m.get(k)) else str(m.get(k)).strip() for k in ("매체명", "제목", "URL")
             )
-            portals = [p for p in EXTRA_PORTALS if m.get(p) == True]  # noqa: E712 (NaN/None 은 False)
+            naver_cp = bool(m.get("네이버CP") == True)  # noqa: E712 (NaN/None 은 False)
+            portals = [p for p in ("네이버",) + EXTRA_PORTALS if m.get(p) == True or (p == "네이버" and naver_cp)]  # noqa: E712
             if not (media or art_title or url):
                 continue  # 빈 행
             pub = m.get("게재일")
@@ -459,7 +479,7 @@ with tab1:
             table_now.append({
                 "매체명": media, "제목": art_title, "URL": url,
                 "게재일자": datetime.combine(pub, datetime.min.time()), "포털": set(portals),
-                "note": "" if note is None or pd.isna(note) else str(note), "기사유형": kind,
+                "note": "" if note is None or pd.isna(note) else str(note), "기사유형": kind, "네이버CP": naver_cp,
             })
             if not (media and art_title and url and portals):
                 skipped += 1
@@ -467,11 +487,12 @@ with tab1:
             manual.append({
                 "매체명": media, "제목": art_title, "URL": url,
                 "게재일자": datetime.combine(pub, datetime.min.time()), "포털": portals, "기사유형": kind,
+                "네이버CP": naver_cp,
             })
         # 다음에 '기사 정보 불러오기'를 누를 때 지금 표 내용을 그대로 이어가기 위해 보관
         st.session_state[f"manual_table_{run}"] = table_now
         if skipped:
-            st.warning(f"매체명·제목·URL·포털(다음/구글) 중 빈 칸이 있는 {skipped}개 행은 보고서에서 빠졌습니다.")
+            st.warning(f"매체명·제목·URL·포털(네이버/다음/구글) 중 빈 칸이 있는 {skipped}개 행은 보고서에서 빠졌습니다.")
 
         final_rows = apply_manual_portals(included, extra, manual)
 
@@ -536,7 +557,7 @@ with tab1:
 
         n_extra = sum(len(v) > 0 for v in extra.values()) + len(manual)
         if n_extra:
-            st.caption(f"다음·구글 반영: {n_extra}건 (보고서 총 {len(final_rows)}건)")
+            st.caption(f"다음·구글 노출·직접 추가 반영: {n_extra}건 (보고서 총 {len(final_rows)}건)")
 
         filename = f"결과보고서_{title}_{date.today():%Y%m%d}.xlsx"
         # on_click="ignore": 한쪽을 받아도 화면이 다시 그려지지 않아서 나머지 버튼이 유지됨

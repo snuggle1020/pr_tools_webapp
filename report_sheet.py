@@ -141,8 +141,8 @@ def report_sort_key(row):
 def apply_manual_portals(rows, extra=None, manual=None):
     """수동 확인한 다음/구글 게재 정보를 합친다 (엑셀/PDF 공용).
     extra: {URL: {"다음", "구글"}} - 네이버로 수집된 기사가 다음/구글에도 노출된 경우.
-    manual: [{"매체명", "제목", "URL", "게재일자"(datetime), "포털": ["다음", "구글"]}]
-            - 네이버에는 없고 다음/구글에서만 확인된 기사.
+    manual: [{"매체명", "제목", "URL", "게재일자"(datetime), "포털": ["네이버", "다음", "구글"], "네이버CP": bool}]
+            - 자동 수집에 없어서 담당자가 직접 추가한 기사 (네이버에서 빠진 기사, 다음/구글에서만 확인된 기사).
     각 행에 "포털"(리스트)과 "게재포털"("네이버/다음/구글" 형식 문자열)을 채워서 반환."""
     extra = extra or {}
     out = []
@@ -150,8 +150,9 @@ def apply_manual_portals(rows, extra=None, manual=None):
         portals = ["네이버"] + [p for p in EXTRA_PORTALS if p in extra.get(r["URL"], ())]
         out.append({**r, "포털": portals, "게재포털": "/".join(portals)})
     for m in manual or []:
-        portals = [p for p in EXTRA_PORTALS if p in m["포털"]]
-        out.append({**m, "포털": portals, "게재포털": "/".join(portals), "네이버CP": False})
+        portals = [p for p in ("네이버",) + EXTRA_PORTALS if p in m["포털"]]
+        out.append({**m, "포털": portals, "게재포털": "/".join(portals),
+                    "네이버CP": "네이버" in portals and bool(m.get("네이버CP"))})
     out.sort(key=report_sort_key)
     return out
 

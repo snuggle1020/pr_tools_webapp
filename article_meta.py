@@ -13,6 +13,7 @@ import re
 import urllib.request
 from datetime import datetime
 
+from naver_news import search_news
 from pr_report_core import MEDIA_MAP, _decode_html
 from report_sheet import domain_of, load_domain_map
 
@@ -112,6 +113,55 @@ def fetch_article_meta(url, domain_map=None):
         if not pub:
             note.append("게재일 못 찾음")
     return {"URL": url.strip(), "매체명": media, "제목": title, "게재일자": pub, "note": ", ".join(note)}
+
+
+def _is_naver_link(url):
+    return domain_of(url).endswith("news.naver.com")
+
+
+def fetch_naver_article_meta(url, domain_map=None):
+    """네이버에서 찾은 기사 링크(네이버 뉴스 링크 또는 매체 원문 링크) -> fetch_article_meta() 결과 + "네이버CP".
+    - 네이버 뉴스 링크(n.news.naver.com): 콘텐츠제휴(CP) 기사. 원문 링크를 찾아 원문 기준으로 채운다.
+    - 원문 링크: 기사 제목으로 네이버를 검색해 같은 기사에 네이버 뉴스 링크가 있으면 CP.
+      검색에서 못 찾으면 검색제휴로 두고 note 에 적어 담당자가 확인하게 한다."""
+    if _is_naver_link(url):
+        page = None
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": _UA})
+            with urllib.request.urlopen(req, timeout=8) as resp:
+                page = _decode_html(resp.read(600_000))
+        except Exception:
+            pass
+        tag = re.search(r"<a\b[^>]*origin_link[^>]*>", page or "")
+        href = re.search(r'href="(https?://[^"]+)"', tag.group(0)) if tag else None
+        meta = fetch_article_meta(_unescape(href.group(1)) if href else url, domain_map)
+        if page:  # 원문에서 못 읽은 값은 네이버 페이지 값으로 채움
+            if not href:
+                meta["매체명"] = (_meta(page, "og:article:author") or meta["매체명"]).split(" | ")[0].strip()
+            meta["제목"] = meta["제목"] or _meta(page, "og:title") or ""
+            if not meta["게재일자"]:
+                m = re.search(r'data-date-time="([^"]+)"', page)
+                meta["게재일자"] = _parse_date(m.group(1)) if m else None
+            if meta["제목"] and meta["게재일자"]:
+                meta["note"] = ""
+        return {**meta, "네이버CP": True}
+
+    meta = fetch_article_meta(url, domain_map)
+    found = None
+    if meta["제목"]:
+        try:
+            for item in search_news(meta["제목"], display=50, sort="sim").get("items", []):
+                if normalize_url(item.get("originallink")) == normalize_url(url):
+                    found = item
+                    break
+        except Exception:
+            pass
+    if found:
+        meta["네이버CP"] = _is_naver_link(found.get("link") or "")
+    else:
+        meta["네이버CP"] = False
+        meta["note"] = ", ".join(n for n in (meta["note"], "네이버 검색에서 못 찾음 (네이버CP인지 확인)") if n)
+    return meta
 
 
 def _plain(text):

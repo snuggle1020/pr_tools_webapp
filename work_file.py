@@ -5,7 +5,7 @@
 Streamlit Cloud는 서버에 파일을 계속 보관할 수 없어서, 담당자가 작업 파일을 내려받아 두었다가
 다음 날 다시 올리면 그동안의 선택을 그대로 이어서 쓸 수 있게 한다.
 저장 내용: 보도자료 제목·배포일 / '포함' 해제한 기사 / 기사별 다음·구글 노출 / 고친 기사 유형(단독·묶음) /
-다음·구글에서만 찾은 기사.
+직접 추가한 기사(네이버·다음·구글).
 기사는 URL로 맞춰 보므로, 다시 검색해서 새로 생긴 기사는 그대로 추가되고 저장한 선택만 덮어씌워진다.
 """
 import json
@@ -18,7 +18,7 @@ VERSION = 1
 
 def dump_work(title, dist_date, rows, included, extra, manual, company="", topics=None, kinds=None) -> bytes:
     """rows: 이번에 수집한 네이버 기사 전체 / included: 그중 '포함'된 기사 /
-    extra: {URL: {"다음","구글"}} / manual: 다음·구글에서만 찾은 기사 목록 /
+    extra: {URL: {"다음","구글"}} / manual: 직접 추가한 기사 목록 (네이버·다음·구글) /
     kinds: {URL: "단독"/"묶음"} 담당자가 자동 판단과 다르게 고친 네이버 기사 유형."""
     included_urls = {r["URL"] for r in included}
     data = {
@@ -34,7 +34,8 @@ def dump_work(title, dist_date, rows, included, extra, manual, company="", topic
         "kinds": dict(kinds or {}),
         "manual": [
             {"매체명": m["매체명"], "제목": m["제목"], "URL": m["URL"],
-             "게재일": m["게재일자"].date().isoformat(), "포털": sorted(m["포털"]), "유형": m.get("기사유형", "")}
+             "게재일": m["게재일자"].date().isoformat(), "포털": sorted(m["포털"]), "유형": m.get("기사유형", ""),
+             "네이버CP": bool(m.get("네이버CP"))}
             for m in manual
         ],
     }
@@ -59,8 +60,8 @@ def load_work(raw: bytes) -> dict:
 
 def restore_choices(saved, rows):
     """저장한 선택을 이번 검색 결과(rows)에 맞춰 돌려준다.
-    반환: (제외할 URL 집합, {URL: {"다음","구글"}}, 다음·구글 전용 기사 목록, 저장 당시 있던 URL 집합)
-    저장 당시 다음·구글에서만 찾은 기사가 이번에는 네이버에서도 잡혔으면 중복 추가하지 않고
+    반환: (제외할 URL 집합, {URL: {"다음","구글"}}, 직접 추가한 기사 목록, 저장 당시 있던 URL 집합)
+    저장 당시 직접 추가한 기사가 이번에는 네이버 검색에서도 잡혔으면 중복 추가하지 않고
     그 네이버 기사의 다음·구글 노출로 합친다."""
     by_norm = {normalize_url(r["URL"]): r["URL"] for r in rows}
     excluded = {by_norm[n] for n in map(normalize_url, saved["excluded_urls"]) if n in by_norm}
@@ -73,12 +74,15 @@ def restore_choices(saved, rows):
     for m in saved["manual"]:
         naver_url = by_norm.get(normalize_url(m["URL"]))
         if naver_url:
-            portals.setdefault(naver_url, set()).update(m["포털"])
+            portals.setdefault(naver_url, set()).update(p for p in m["포털"] if p != "네이버")
+            if "네이버" in m["포털"]:  # 네이버 기사로 직접 넣었던 것이니 '본문 확인 필요'여도 포함 상태로 시작
+                known.add(naver_url)
             continue
         manual.append({
             "매체명": m["매체명"], "제목": m["제목"], "URL": m["URL"],
             "게재일자": datetime.combine(date.fromisoformat(m["게재일"]), datetime.min.time()),
             "포털": set(m["포털"]), "note": "", "기사유형": m.get("유형", ""),
+            "네이버CP": bool(m.get("네이버CP")),
         })
     return excluded, portals, manual, known
 
