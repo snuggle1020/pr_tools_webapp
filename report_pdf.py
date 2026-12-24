@@ -561,8 +561,8 @@ def _draw_footer(p, top, portals):
 CMP_TOPIC_W = 250  # 주제 칸 폭
 CMP_SIZE = 8.8
 CMP_ROW_H = 25
-CMP_LINE_H = 13
-CMP_ROW_H2 = 34  # 두 줄짜리 주제가 있을 때 한 줄 높이
+CMP_LINE_H = 12
+CMP_ROW_H2 = 34  # 두 줄짜리 주제가 연달아 있을 때 한 줄 높이
 
 
 def auto_topic(title, company):
@@ -586,8 +586,9 @@ def auto_topic(title, company):
 def _comparison_layout(cmp):
     pad = 15
     rows = [dict(r, lines=_wrap(r["topic"], MED, CMP_SIZE, CMP_TOPIC_W)[:2]) for r in cmp["rows"]]
-    # 줄 간격을 모두 같게: 두 줄짜리 주제가 하나라도 있으면 모든 줄을 그 높이로 맞춤
-    row_h = CMP_ROW_H2 if any(len(r["lines"]) > 1 for r in rows) else CMP_ROW_H
+    # 줄 간격은 모두 같게. 두 줄짜리 주제도 기본 높이에 들어가고, 연달아 있을 때만 서로 붙어 보이지 않게 모든 줄을 넓힘
+    two = [len(r["lines"]) > 1 for r in rows]
+    row_h = CMP_ROW_H2 if any(a and b for a, b in zip(two, two[1:])) else CMP_ROW_H
     for r in rows:
         r["h"] = row_h
     chip_lines = (1 if cmp["first_media"] else 0) + (1 if cmp["regular_media"] else 0)
@@ -642,7 +643,8 @@ def _draw_comparison(p, top, cmp):
         row_t, t = t, t + (r["h"] - 19 - extra) / 2  # 줄 높이 안에서 위아래 가운데
         mid = t + extra / 2  # 두 줄이면 날짜·막대·건수를 두 줄 가운데에
         if now:
-            p.rect(X0 + pad - 6, row_t - 4.5, W - 2 * pad + 12, r["h"] - 2, fill=CMP_NOW_BG, r=5)
+            grow = 2.5 if extra and r["h"] == CMP_ROW_H else 0  # 두 줄이면 글자가 바탕 끝에 붙지 않게
+            p.rect(X0 + pad - 6, row_t - 4.5 - grow, W - 2 * pad + 12, r["h"] - 2 + 2 * grow, fill=CMP_NOW_BG, r=5)
         p.text(X0 + pad, mid, f"{r['date']:%m.%d} ({WEEKDAYS[r['date'].weekday()]})", size=CMP_SIZE, color=BLUE if now else MUTED, font=SEMI if now else REG)
         for k, line in enumerate(r["lines"]):
             p.text(X0 + pad + date_w, t + k * CMP_LINE_H, line, font=SEMI if now else MED, size=CMP_SIZE,
